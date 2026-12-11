@@ -2,33 +2,37 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import { parseMajorVersion, readVersion } from "./version.ts";
 
-async function writeVersionFile(content: string) {
-  const path = join(
-    await mkdtemp(join(tmpdir(), "version-release-")),
-    "VERSION",
-  );
-  await writeFile(path, content);
-  return path;
+const originalDirectoryPath = process.cwd();
+
+afterEach(() => {
+  process.chdir(originalDirectoryPath);
+});
+
+async function changeToTemporaryDirectory() {
+  process.chdir(await mkdtemp(join(tmpdir(), "version-release-")));
 }
 
 test("reads and trims the version", async () => {
-  assert.equal(await readVersion(await writeVersionFile("0.1.0\n")), "0.1.0");
+  await changeToTemporaryDirectory();
+  await writeFile("VERSION", "0.1.0\n");
+  assert.equal(await readVersion(), "0.1.0");
 });
 
 test("fails when the file does not exist", async () => {
-  const path = join(tmpdir(), "version-release-missing", "VERSION");
-  await assert.rejects(readVersion(path), {
-    message: `Version file not found: ${path}`,
+  await changeToTemporaryDirectory();
+  await assert.rejects(readVersion(), {
+    message: "VERSION file not found.",
   });
 });
 
 test("fails when the file is empty", async () => {
-  const path = await writeVersionFile(" \n");
-  await assert.rejects(readVersion(path), {
-    message: `Version file is empty: ${path}`,
+  await changeToTemporaryDirectory();
+  await writeFile("VERSION", " \n");
+  await assert.rejects(readVersion(), {
+    message: "VERSION file is empty.",
   });
 });
 

@@ -1,18 +1,18 @@
 import { readFile } from "node:fs/promises";
 
-export async function readVersion(path: string) {
+export async function readVersion() {
   let content: string;
   try {
-    content = await readFile(path, "utf8");
+    content = await readFile("VERSION", "utf8");
   } catch (error) {
     if (isErrorWithCode(error, "ENOENT")) {
-      throw new Error(`Version file not found: ${path}`);
+      throw new Error("VERSION file not found.");
     }
     throw error;
   }
   const version = content.trim();
   if (!version) {
-    throw new Error(`Version file is empty: ${path}`);
+    throw new Error("VERSION file is empty.");
   }
   return version;
 }

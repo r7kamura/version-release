@@ -54,17 +54,7 @@ For actions that are referenced by a major version such as `@v1`, set `update-ma
 
 ## Inputs
 
-### `version-file`
-
-Optional. Path to the file containing the version string. Defaults to `VERSION`.
-
-Leading and trailing whitespace is trimmed. The action fails if the file does not exist or is empty.
-
-### `tag-prefix`
-
-Optional. Prefix prepended to the version for Git tags. Defaults to `v`.
-
-With the default, version `0.1.0` becomes tag `v0.1.0`.
+The action reads the version from the `VERSION` file in the repository root, trimming leading and trailing whitespace, and fails if the file does not exist or is empty. The tag is the version prefixed with `v`, so version `0.1.0` becomes tag `v0.1.0`.
 
 ### `update-major-tag`
 

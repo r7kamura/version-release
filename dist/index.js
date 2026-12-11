@@ -23893,21 +23893,12 @@ var github = __toESM(require_github(), 1);
 
 // src/inputs.ts
 function parseInputs(getInput2) {
-  const versionFile = getInput2("version-file").trim();
-  if (!versionFile) {
-    throw new Error("version-file input is required.");
-  }
   return {
     githubToken: getInput2("github-token"),
-    tagPrefix: getInput2("tag-prefix"),
-    updateMajorTag: parseBoolean(
-      getInput2("update-major-tag"),
-      "update-major-tag"
-    ),
-    versionFile
+    updateMajorTag: parseBoolean(getInput2("update-major-tag"))
   };
 }
-function parseBoolean(value, name) {
+function parseBoolean(value) {
   switch (value.trim().toLowerCase()) {
     case "true":
       return true;
@@ -23915,7 +23906,7 @@ function parseBoolean(value, name) {
     case "":
       return false;
     default:
-      throw new Error(`${name} input must be "true" or "false".`);
+      throw new Error(`update-major-tag input must be "true" or "false".`);
   }
 }
 
@@ -23982,19 +23973,19 @@ function isNotFoundError(error) {
 
 // src/version.ts
 import { readFile } from "node:fs/promises";
-async function readVersion(path) {
+async function readVersion() {
   let content;
   try {
-    content = await readFile(path, "utf8");
+    content = await readFile("VERSION", "utf8");
   } catch (error) {
     if (isErrorWithCode(error, "ENOENT")) {
-      throw new Error(`Version file not found: ${path}`);
+      throw new Error("VERSION file not found.");
     }
     throw error;
   }
   const version = content.trim();
   if (!version) {
-    throw new Error(`Version file is empty: ${path}`);
+    throw new Error("VERSION file is empty.");
   }
   return version;
 }
@@ -24012,9 +24003,9 @@ function isErrorWithCode(error, code) {
 // src/index.ts
 async function run() {
   const inputs = parseInputs((name) => core.getInput(name));
-  const version = await readVersion(inputs.versionFile);
-  const tag = `${inputs.tagPrefix}${version}`;
-  const majorTag = inputs.updateMajorTag ? `${inputs.tagPrefix}${parseMajorVersion(version)}` : void 0;
+  const version = await readVersion();
+  const tag = `v${version}`;
+  const majorTag = inputs.updateMajorTag ? `v${parseMajorVersion(version)}` : void 0;
   const { context } = github;
   const { released, releaseUrl } = await release({
     client: github.getOctokit(inputs.githubToken),

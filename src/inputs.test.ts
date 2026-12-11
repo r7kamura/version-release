@@ -11,36 +11,20 @@ test("returns inputs", () => {
     parseInputs(
       buildGetInput({
         "github-token": "token",
-        "tag-prefix": "v",
         "update-major-tag": "true",
-        "version-file": "VERSION",
       }),
     ),
     {
       githubToken: "token",
-      tagPrefix: "v",
       updateMajorTag: true,
-      versionFile: "VERSION",
     },
-  );
-});
-
-test("allows an empty tag prefix", () => {
-  assert.equal(
-    parseInputs(buildGetInput({ "version-file": "VERSION" })).tagPrefix,
-    "",
   );
 });
 
 test("treats update-major-tag as false when it is false or empty", () => {
   for (const value of ["false", ""]) {
     assert.equal(
-      parseInputs(
-        buildGetInput({
-          "update-major-tag": value,
-          "version-file": "VERSION",
-        }),
-      ).updateMajorTag,
+      parseInputs(buildGetInput({ "update-major-tag": value })).updateMajorTag,
       false,
     );
   }
@@ -48,16 +32,9 @@ test("treats update-major-tag as false when it is false or empty", () => {
 
 test("rejects an invalid update-major-tag", () => {
   assert.throws(
-    () =>
-      parseInputs(
-        buildGetInput({ "update-major-tag": "yes", "version-file": "VERSION" }),
-      ),
-    { message: 'update-major-tag input must be "true" or "false".' },
+    () => parseInputs(buildGetInput({ "update-major-tag": "yes" })),
+    {
+      message: 'update-major-tag input must be "true" or "false".',
+    },
   );
-});
-
-test("requires version-file", () => {
-  assert.throws(() => parseInputs(buildGetInput({ "version-file": " " })), {
-    message: "version-file input is required.",
-  });
 });

@@ -6,10 +6,10 @@ import { parseMajorVersion, readVersion } from "./version.ts";
 
 async function run() {
   const inputs = parseInputs((name) => core.getInput(name));
-  const version = await readVersion(inputs.versionFile);
-  const tag = `${inputs.tagPrefix}${version}`;
+  const version = await readVersion();
+  const tag = `v${version}`;
   const majorTag = inputs.updateMajorTag
-    ? `${inputs.tagPrefix}${parseMajorVersion(version)}`
+    ? `v${parseMajorVersion(version)}`
     : undefined;
   const { context } = github;
 
