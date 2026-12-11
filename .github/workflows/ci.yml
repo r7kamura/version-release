@@ -33,5 +33,5 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           test "$RELEASED" = "false"
-          test "$TAG" = "v0.1.0"
+          test "$TAG" = "v$(tr -d '[:space:]' < VERSION)"
           test -n "$RELEASE_URL"
