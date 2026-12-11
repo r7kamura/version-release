@@ -1,0 +1,30 @@
+name: version-release
+description: Create a GitHub Release from a VERSION file.
+inputs:
+  github-token:
+    description: GitHub access token.
+    required: false
+    default: ${{ github.token }}
+  tag-prefix:
+    description: Prefix prepended to the version for Git tags.
+    required: false
+    default: v
+  update-major-tag:
+    description: Whether to create or update the major version tag (e.g. `v1`).
+    required: false
+    default: "false"
+  version-file:
+    description: Path to the file containing the version string.
+    required: false
+    default: VERSION
+outputs:
+  released:
+    description: "`true` if a new GitHub Release was created, `false` if it already existed."
+  tag:
+    description: The release tag name (e.g. `v0.1.0`).
+runs:
+  using: node24
+  main: dist/index.js
+branding:
+  color: blue
+  icon: tag
