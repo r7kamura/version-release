@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Client, createReleaseIfMissing, pointTagTo } from "./release.ts";
+import { type Client, release } from "./release.ts";
 
 type Call = { method: string; params: unknown };
 
@@ -12,7 +12,7 @@ function buildClient(options: {
   const calls: Call[] = [];
   const respond = async (
     method: string,
-    params: { ref?: string; tag?: string },
+    params: unknown,
     exists: boolean,
   ) => {
     calls.push({ method, params });
