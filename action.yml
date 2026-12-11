@@ -18,6 +18,8 @@ inputs:
     required: false
     default: VERSION
 outputs:
+  release-url:
+    description: URL of the GitHub Release.
   released:
     description: "`true` if a new GitHub Release was created, `false` if it already existed."
   tag:

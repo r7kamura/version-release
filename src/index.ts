@@ -13,7 +13,7 @@ async function run() {
     : undefined;
   const { context } = github;
 
-  const released = await release({
+  const { released, releaseUrl } = await release({
     client: github.getOctokit(inputs.githubToken),
     majorTag,
     repository: context.repo,
@@ -25,6 +25,7 @@ async function run() {
       ? `Created release ${tag}.`
       : `Release ${tag} already exists. Skipping.`,
   );
+  core.setOutput("release-url", releaseUrl);
   core.setOutput("released", String(released));
   core.setOutput("tag", tag);
 }

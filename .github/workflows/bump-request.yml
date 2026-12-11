@@ -1,0 +1,19 @@
+name: bump-request
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Next version (e.g. 1.2.3).
+        required: true
+        type: string
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: r7kamura/bump-request@v0.7.1
+        with:
+          command: echo "$VERSION" > VERSION
+          version: ${{ inputs.version }}

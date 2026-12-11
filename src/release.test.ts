@@ -20,7 +20,7 @@ function buildClient(options: {
     if (!exists) {
       throw Object.assign(new Error("Not Found"), { status: 404 });
     }
-    return {};
+    return { data: { html_url: releaseUrl } };
   };
   const client: Client = {
     rest: {
@@ -49,11 +49,15 @@ function buildClient(options: {
 }
 
 const repository = { owner: "octocat", repo: "hello" };
+const releaseUrl = "https://github.com/octocat/hello/releases/tag/v0.1.0";
 const sha = "abc123";
 
 test("creates a release when none exists", async () => {
   const { calls, client } = buildClient({});
-  assert.equal(await release({ client, repository, sha, tag: "v0.1.0" }), true);
+  assert.deepEqual(await release({ client, repository, sha, tag: "v0.1.0" }), {
+    released: true,
+    releaseUrl,
+  });
   assert.deepEqual(calls, [
     { method: "getReleaseByTag", params: { ...repository, tag: "v0.1.0" } },
     {
@@ -71,7 +75,7 @@ test("creates a release when none exists", async () => {
 
 test("skips everything when the release already exists", async () => {
   const { calls, client } = buildClient({ existingTags: ["v0.1.0"] });
-  assert.equal(
+  assert.deepEqual(
     await release({
       client,
       majorTag: "v0",
@@ -79,7 +83,7 @@ test("skips everything when the release already exists", async () => {
       sha,
       tag: "v0.1.0",
     }),
-    false,
+    { released: false, releaseUrl },
   );
   assert.deepEqual(
     calls.map(({ method }) => method),

@@ -22,10 +22,23 @@ export type Client = {
           tag_name: string;
           target_commitish: string;
         },
-      ): Promise<unknown>;
-      getReleaseByTag(params: Repository & { tag: string }): Promise<unknown>;
+      ): Promise<ReleaseResponse>;
+      getReleaseByTag(
+        params: Repository & { tag: string },
+      ): Promise<ReleaseResponse>;
     };
   };
+};
+
+type ReleaseResponse = {
+  data: {
+    html_url: string;
+  };
+};
+
+export type ReleaseResult = {
+  released: boolean;
+  releaseUrl: string;
 };
 
 type Target = {
@@ -39,11 +52,11 @@ export async function release({
   majorTag,
   ...target
 }: Target & { majorTag?: string }) {
-  const created = await createReleaseIfMissing(target);
-  if (created && majorTag) {
+  const result = await createReleaseIfMissing(target);
+  if (result.released && majorTag) {
     await pointTagTo({ ...target, tag: majorTag });
   }
-  return created;
+  return result;
 }
 
 async function createReleaseIfMissing({
@@ -51,22 +64,21 @@ async function createReleaseIfMissing({
   repository,
   sha,
   tag,
-}: Target) {
-  if (
-    await exists(() =>
-      client.rest.repos.getReleaseByTag({ ...repository, tag }),
-    )
-  ) {
-    return false;
+}: Target): Promise<ReleaseResult> {
+  const existing = await findRelease(() =>
+    client.rest.repos.getReleaseByTag({ ...repository, tag }),
+  );
+  if (existing) {
+    return { released: false, releaseUrl: existing.data.html_url };
   }
-  await client.rest.repos.createRelease({
+  const created = await client.rest.repos.createRelease({
     ...repository,
     generate_release_notes: true,
     name: tag,
     tag_name: tag,
     target_commitish: sha,
   });
-  return true;
+  return { released: true, releaseUrl: created.data.html_url };
 }
 
 async function pointTagTo({ client, repository, sha, tag }: Target) {
@@ -83,12 +95,15 @@ async function pointTagTo({ client, repository, sha, tag }: Target) {
 }
 
 async function exists(request: () => Promise<unknown>) {
+  return (await findRelease(request)) !== undefined;
+}
+
+async function findRelease<T>(request: () => Promise<T>) {
   try {
-    await request();
-    return true;
+    return await request();
   } catch (error) {
     if (isNotFoundError(error)) {
-      return false;
+      return undefined;
     }
     throw error;
   }

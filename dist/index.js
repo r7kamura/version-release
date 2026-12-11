@@ -23924,11 +23924,11 @@ async function release({
   majorTag,
   ...target
 }) {
-  const created = await createReleaseIfMissing(target);
-  if (created && majorTag) {
+  const result = await createReleaseIfMissing(target);
+  if (result.released && majorTag) {
     await pointTagTo({ ...target, tag: majorTag });
   }
-  return created;
+  return result;
 }
 async function createReleaseIfMissing({
   client,
@@ -23936,19 +23936,20 @@ async function createReleaseIfMissing({
   sha,
   tag
 }) {
-  if (await exists(
+  const existing = await findRelease(
     () => client.rest.repos.getReleaseByTag({ ...repository, tag })
-  )) {
-    return false;
+  );
+  if (existing) {
+    return { released: false, releaseUrl: existing.data.html_url };
   }
-  await client.rest.repos.createRelease({
+  const created = await client.rest.repos.createRelease({
     ...repository,
     generate_release_notes: true,
     name: tag,
     tag_name: tag,
     target_commitish: sha
   });
-  return true;
+  return { released: true, releaseUrl: created.data.html_url };
 }
 async function pointTagTo({ client, repository, sha, tag }) {
   const ref = `tags/${tag}`;
@@ -23963,12 +23964,14 @@ async function pointTagTo({ client, repository, sha, tag }) {
   }
 }
 async function exists(request) {
+  return await findRelease(request) !== void 0;
+}
+async function findRelease(request) {
   try {
-    await request();
-    return true;
+    return await request();
   } catch (error) {
     if (isNotFoundError(error)) {
-      return false;
+      return void 0;
     }
     throw error;
   }
@@ -24013,7 +24016,7 @@ async function run() {
   const tag = `${inputs.tagPrefix}${version}`;
   const majorTag = inputs.updateMajorTag ? `${inputs.tagPrefix}${parseMajorVersion(version)}` : void 0;
   const { context } = github;
-  const released = await release({
+  const { released, releaseUrl } = await release({
     client: github.getOctokit(inputs.githubToken),
     majorTag,
     repository: context.repo,
@@ -24023,6 +24026,7 @@ async function run() {
   core.info(
     released ? `Created release ${tag}.` : `Release ${tag} already exists. Skipping.`
   );
+  core.setOutput("release-url", releaseUrl);
   core.setOutput("released", String(released));
   core.setOutput("tag", tag);
 }
