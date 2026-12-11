@@ -8,6 +8,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-24.04
@@ -21,6 +24,14 @@ jobs:
       - run: npm run check
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
-      - name: Check that dist is up to date
-        run: git diff --exit-code dist
+      - uses: ./
+        id: release
+      - name: Check action outputs
+        env:
+          RELEASE_URL: ${{ steps.release.outputs.release-url }}
+          RELEASED: ${{ steps.release.outputs.released }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          test "$RELEASED" = "false"
+          test "$TAG" = "v0.1.0"
+          test -n "$RELEASE_URL"

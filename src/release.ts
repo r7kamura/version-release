@@ -1,119 +1,91 @@
-export type Repository = {
-  owner: string;
-  repo: string;
-};
-
-export type Client = {
-  rest: {
-    git: {
-      createRef(
-        params: Repository & { ref: string; sha: string },
-      ): Promise<unknown>;
-      getRef(params: Repository & { ref: string }): Promise<unknown>;
-      updateRef(
-        params: Repository & { force: boolean; ref: string; sha: string },
-      ): Promise<unknown>;
-    };
-    repos: {
-      createRelease(
-        params: Repository & {
-          generate_release_notes: boolean;
-          name: string;
-          tag_name: string;
-          target_commitish: string;
-        },
-      ): Promise<ReleaseResponse>;
-      getReleaseByTag(
-        params: Repository & { tag: string },
-      ): Promise<ReleaseResponse>;
-    };
-  };
-};
-
-type ReleaseResponse = {
-  data: {
-    html_url: string;
-  };
-};
+import {
+  type GitHubClient,
+  readHtmlUrl,
+  throwResponseError,
+} from "./github.ts";
 
 export type ReleaseResult = {
   released: boolean;
   releaseUrl: string;
 };
 
-type Target = {
-  client: Client;
-  repository: Repository;
+export async function release({
+  client,
+  majorTag,
+  sha,
+  tag,
+}: {
+  client: GitHubClient;
+  majorTag?: string;
   sha: string;
   tag: string;
-};
-
-export async function release({
-  majorTag,
-  ...target
-}: Target & { majorTag?: string }) {
-  const result = await createReleaseIfMissing(target);
+}): Promise<ReleaseResult> {
+  const result = await createReleaseIfMissing({ client, sha, tag });
   if (result.released && majorTag) {
-    await pointTagTo({ ...target, tag: majorTag });
+    await pointTagTo({ client, sha, tag: majorTag });
   }
   return result;
 }
 
 async function createReleaseIfMissing({
   client,
-  repository,
   sha,
   tag,
-}: Target): Promise<ReleaseResult> {
-  const existing = await findRelease(() =>
-    client.rest.repos.getReleaseByTag({ ...repository, tag }),
-  );
-  if (existing) {
-    return { released: false, releaseUrl: existing.data.html_url };
+}: {
+  client: GitHubClient;
+  sha: string;
+  tag: string;
+}): Promise<ReleaseResult> {
+  const path = `/releases/tags/${encodeURIComponent(tag)}`;
+  const existing = await client.request("GET", path);
+  if (existing.status === 200) {
+    return { released: false, releaseUrl: readHtmlUrl(existing.data) };
   }
-  const created = await client.rest.repos.createRelease({
-    ...repository,
+  if (existing.status !== 404) {
+    throwResponseError("GET", path, existing.status, existing.data);
+  }
+  const created = await client.request("POST", "/releases", {
     generate_release_notes: true,
     name: tag,
     tag_name: tag,
     target_commitish: sha,
   });
-  return { released: true, releaseUrl: created.data.html_url };
+  if (created.status !== 201) {
+    throwResponseError("POST", "/releases", created.status, created.data);
+  }
+  return { released: true, releaseUrl: readHtmlUrl(created.data) };
 }
 
-async function pointTagTo({ client, repository, sha, tag }: Target) {
-  const ref = `tags/${tag}`;
-  if (await exists(() => client.rest.git.getRef({ ...repository, ref }))) {
-    await client.rest.git.updateRef({ ...repository, force: true, ref, sha });
-  } else {
-    await client.rest.git.createRef({
-      ...repository,
-      ref: `refs/${ref}`,
+async function pointTagTo({
+  client,
+  sha,
+  tag,
+}: {
+  client: GitHubClient;
+  sha: string;
+  tag: string;
+}) {
+  const path = `/git/ref/tags/${encodeURIComponent(tag)}`;
+  const existing = await client.request("GET", path);
+  if (existing.status === 200) {
+    const updatePath = `/git/refs/tags/${encodeURIComponent(tag)}`;
+    const updated = await client.request("PATCH", updatePath, {
+      force: true,
       sha,
     });
-  }
-}
-
-async function exists(request: () => Promise<unknown>) {
-  return (await findRelease(request)) !== undefined;
-}
-
-async function findRelease<T>(request: () => Promise<T>) {
-  try {
-    return await request();
-  } catch (error) {
-    if (isNotFoundError(error)) {
-      return undefined;
+    if (updated.status !== 200) {
+      throwResponseError("PATCH", updatePath, updated.status, updated.data);
     }
-    throw error;
+    return;
   }
-}
-
-function isNotFoundError(error: unknown) {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    error.status === 404
-  );
+  if (existing.status !== 404) {
+    throwResponseError("GET", path, existing.status, existing.data);
+  }
+  const created = await client.request("POST", "/git/refs", {
+    ref: `refs/tags/${tag}`,
+    sha,
+  });
+  if (created.status !== 201) {
+    throwResponseError("POST", "/git/refs", created.status, created.data);
+  }
 }
