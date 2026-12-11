@@ -10,11 +10,7 @@ function buildClient(options: {
   failWith?: { method: string; status: number };
 }) {
   const calls: Call[] = [];
-  const respond = async (
-    method: string,
-    params: unknown,
-    exists: boolean,
-  ) => {
+  const respond = async (method: string, params: unknown, exists: boolean) => {
     calls.push({ method, params });
     if (options.failWith?.method === method) {
       throw Object.assign(new Error("failed"), {
