@@ -1,25 +1,21 @@
 import { appendFileSync } from "node:fs";
 import { createGitHubClient } from "./github.ts";
-import { parseInputs } from "./inputs.ts";
+import { parseGitHubToken } from "./inputs.ts";
 import { release } from "./release.ts";
-import { parseMajorVersion, readVersion } from "./version.ts";
+import { readVersion } from "./version.ts";
 
 async function run() {
-  const inputs = parseInputs(process.env);
+  const githubToken = parseGitHubToken(process.env);
   const version = await readVersion();
   const tag = `v${version}`;
-  const majorTag = inputs.updateMajorTag
-    ? `v${parseMajorVersion(version)}`
-    : undefined;
 
   const { released, releaseUrl } = await release({
     client: createGitHubClient({
       apiUrl: process.env.GITHUB_API_URL || "https://api.github.com",
       fetch,
       repository: readEnvironmentVariable("GITHUB_REPOSITORY"),
-      token: inputs.githubToken,
+      token: githubToken,
     }),
-    majorTag,
     sha: readEnvironmentVariable("GITHUB_SHA"),
     tag,
   });

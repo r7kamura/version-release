@@ -5,10 +5,6 @@ inputs:
     description: GitHub access token.
     required: false
     default: ${{ github.token }}
-  update-major-tag:
-    description: Whether to create or update the major version tag (e.g. `v1`).
-    required: false
-    default: "false"
 outputs:
   release-url:
     description: URL of the GitHub Release.

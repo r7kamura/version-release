@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -31,24 +31,30 @@ async function runAction(options: { releaseExists: boolean }) {
   writeFileSync(join(directoryPath, "VERSION"), "0.1.0\n");
   const outputPath = join(directoryPath, "output");
   writeFileSync(outputPath, "");
-  const result = spawnSync(process.execPath, [entrypointPath], {
+  const child = spawn(process.execPath, [entrypointPath], {
     cwd: directoryPath,
-    encoding: "utf8",
     env: {
       GITHUB_API_URL: `http://127.0.0.1:${address.port}`,
       GITHUB_OUTPUT: outputPath,
       GITHUB_REPOSITORY: "octocat/hello",
       GITHUB_SHA: "abc123",
       "INPUT_GITHUB-TOKEN": "token",
-      "INPUT_UPDATE-MAJOR-TAG": "false",
     },
+  });
+  let stderr = "";
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (chunk: string) => {
+    stderr += chunk;
+  });
+  const status = await new Promise<number | null>((resolve) => {
+    child.on("close", resolve);
   });
   await new Promise<void>((resolve) => server.close(() => resolve()));
   return {
     output: readFileSync(outputPath, "utf8"),
     requests,
-    status: result.status,
-    stderr: result.stderr,
+    status,
+    stderr,
   };
 }
 

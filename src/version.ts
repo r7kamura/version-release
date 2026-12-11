@@ -17,14 +17,6 @@ export async function readVersion() {
   return version;
 }
 
-export function parseMajorVersion(version: string) {
-  const match = /^(\d+)(?:\.|$)/.exec(version);
-  if (!match) {
-    throw new Error(`Cannot extract a major version from "${version}".`);
-  }
-  return match[1];
-}
-
 function isErrorWithCode(error: unknown, code: string) {
   return error instanceof Error && "code" in error && error.code === code;
 }

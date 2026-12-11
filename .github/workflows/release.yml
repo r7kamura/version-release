@@ -16,5 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./
-        with:
-          update-major-tag: true
+        id: release
+      - name: Update major version tag
+        if: steps.release.outputs.released == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          major_tag="${TAG%%.*}"
+          git tag --force "$major_tag" "$GITHUB_SHA"
+          git push --force origin "refs/tags/$major_tag"
