@@ -40,7 +40,9 @@ jobs:
 
 ## Inputs
 
-- `github-token`: Optional. GitHub access token. Defaults to `github.token`.
+- `github-token`
+  - GitHub access token.
+  - Default: `github.token`
 
 ## Outputs
 
