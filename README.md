@@ -35,15 +35,6 @@ jobs:
       - uses: r7kamura/version-release@v0
 ```
 
-### Running later steps only for a new release
-
-```yaml
-- uses: r7kamura/version-release@v0
-  id: release
-- if: steps.release.outputs.released == 'true'
-  run: echo "Released ${{ steps.release.outputs.tag }}"
-```
-
 ## Inputs
 
 - `github-token`
