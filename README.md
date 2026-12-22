@@ -1,8 +1,14 @@
 # version-release
 
-[Custom action](https://docs.github.com/en/actions/creating-actions/about-custom-actions) to create a GitHub Release from a `VERSION` file.
+Create a GitHub Release just by updating the `VERSION` file.
 
-The action reads the version from the `VERSION` file in the repository root, trimming leading and trailing whitespace, and fails if the file does not exist or is empty. The tag is the version prefixed with `v`, so version `0.1.0` becomes tag `v0.1.0`. When the version in the file changes, it creates a GitHub Release with [automatically generated release notes](https://docs.github.com/en/repositories/releasing-projects-on-github/automatically-generated-release-notes). If a release for that version already exists, it does nothing.
+Put the version in a `VERSION` file in the repository root:
+
+```text
+0.1.0
+```
+
+When this action runs, it creates the tag `v0.1.0` and a GitHub Release for it.
 
 ## Usage
 
