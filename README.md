@@ -43,6 +43,12 @@ jobs:
 
 ## Outputs
 
-- `release-url`: The URL of the GitHub Release for the tag, whether it was just created or already existed.
-- `released`: `true` if a new GitHub Release was created, `false` if a release for the tag already existed.
-- `tag`: The release tag name (e.g. `v0.1.0`).
+- `release-url`
+  - The URL of the GitHub Release for the tag, whether it was just created or already existed.
+  - Example: `https://github.com/owner/repo/releases/tag/v0.1.0`
+- `released`
+  - `true` if a new GitHub Release was created, `false` if a release for the tag already existed.
+  - Example: `true`
+- `tag`
+  - The release tag name.
+  - Example: `v0.1.0`
